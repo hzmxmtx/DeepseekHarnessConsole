@@ -1,0 +1,32 @@
+name: Release DHC
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build DHC and isolated tests
+        run: dotnet build src/tests/UiSmoke.csproj -c Release -p:Version=$($env:GITHUB_REF_NAME.Substring(1)) -p:DebugType=None
+      - name: Run isolated tests
+        run: dotnet src/tests/bin/Release/net10.0-windows/UiSmoke.dll
+      - name: Publish tested binaries
+        run: dotnet publish src/DHC.csproj -c Release --no-build -p:Version=$($env:GITHUB_REF_NAME.Substring(1)) -p:DebugType=None -o app/DHC
+      - name: Package DHC
+        run: Compress-Archive -Path app/DHC/* -DestinationPath DHC.zip -CompressionLevel Optimal
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" DHC.zip --verify-tag --title "DHC $env:GITHUB_REF_NAME" --generate-notes

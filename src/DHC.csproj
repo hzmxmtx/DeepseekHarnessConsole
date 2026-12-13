@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PCL</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>Images\icon.ico</ApplicationIcon>
+    <Product>DHC</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <AssemblyName>DHC</AssemblyName>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Controls\**;tests\**;Pages\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="Controls\DHC.Controls.vbproj" />
+    <InternalsVisibleTo Include="UiSmoke" />
+    <Resource Include="Images\icon.ico;Resources\Font.ttf" />
+    <EmbeddedResource Include="Resources\catalog.br" LogicalName="catalog.br" />
+    <None Update="LICENCE" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
