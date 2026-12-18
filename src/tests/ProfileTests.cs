@@ -73,6 +73,17 @@ internal static partial class Program
     {
         void Pick(string name) => window.ProfilePicker.SelectedItem =
             window.ProfilePicker.Items.Cast<MyComboBoxItem>().Single(item => item.Tag as string == name);
+        async Task SwitchToSelected(string expected)
+        {
+            Click(window.SwitchProfile);
+            await window.Pending;
+            await window.PluginPending;
+            // ChangeProfile releases its guard in a dispatcher continuation after the refresh.
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+            window.UpdateLayout();
+            Require(window.Profile.Text.EndsWith(expected) && !window.SwitchProfile.IsEnabled,
+                $"expected active profile {expected}, got {window.Profile.Text}");
+        }
         Require(!window.SwitchProfile.IsEnabled, "same profile disabled");
         Pick(LongProfile);
         await Shot(window, "ProfileLong");
@@ -81,19 +92,13 @@ internal static partial class Program
         Pick("work");
         Require(window.Profile.Text.EndsWith("desktop") && window.SwitchProfile.IsEnabled, "selection is not applied yet");
         await Shot(window, "Profile");
-        Click(window.SwitchProfile);
-        await window.Pending;
-        await window.PluginPending;
+        await SwitchToSelected("work");
         await Shot(window, "ProfileSwitched");
-        Require(window.Profile.Text.EndsWith("work") && !window.SwitchProfile.IsEnabled &&
-            Elements<MyCheckBox>(window).Count() == 1 &&
+        Require(Elements<MyCheckBox>(window).Count() == 1 &&
             Elements<System.Windows.Controls.TextBlock>(window.PanMainRight).Any(b => b.Text == "work-tool"), "work plugin list");
         Pick("desktop");
-        Click(window.SwitchProfile);
-        await window.Pending;
-        await window.PluginPending;
-        window.UpdateLayout();
-        Require(window.Profile.Text.EndsWith("desktop") && Elements<MyCheckBox>(window).Count() == 3, "return to desktop");
+        await SwitchToSelected("desktop");
+        Require(Elements<MyCheckBox>(window).Count() == 3, "return to desktop");
 
         async Task Add(bool cancel)
         {
@@ -137,15 +142,10 @@ internal static partial class Program
         await Shot(window, "ProfileCreated");
         Require(window.Profile.Text.EndsWith("desktop") && window.ProfilePicker.ToolTip as string == "studio" &&
             window.SwitchProfile.IsEnabled && Elements<MyCheckBox>(window).Count() == 3, "creation only preselects");
-        Click(window.SwitchProfile);
-        await window.Pending;
-        await window.PluginPending;
-        window.UpdateLayout();
-        Require(window.Profile.Text.EndsWith("studio") && !Elements<MyCheckBox>(window).Any(), "new profile has no plugins");
+        await SwitchToSelected("studio");
+        Require(!Elements<MyCheckBox>(window).Any(), "new profile has no plugins");
         Pick("desktop");
-        Click(window.SwitchProfile);
-        await window.Pending;
-        await window.PluginPending;
-        window.UpdateLayout();
+        await SwitchToSelected("desktop");
+        Require(Elements<MyCheckBox>(window).Count() == 3, "desktop plugins after switching back from studio");
     }
 }
